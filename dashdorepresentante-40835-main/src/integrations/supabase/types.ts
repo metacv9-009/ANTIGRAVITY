@@ -333,6 +333,7 @@ export type Database = {
         Row: {
           caminhao_id: string | null
           cliente_id: string
+          codigo_carreta: string | null
           coletado_em: string | null
           coletado_por: string | null
           condicao_pagamento: string | null
@@ -349,6 +350,7 @@ export type Database = {
           previsao_entrega_dias: number | null
           programado_em: string | null
           programado_por: string | null
+          romaneio_carreta_id: string | null
           status: string | null
           status_compras: string
           status_faturamento: string
@@ -363,6 +365,7 @@ export type Database = {
         Insert: {
           caminhao_id?: string | null
           cliente_id: string
+          codigo_carreta?: string | null
           coletado_em?: string | null
           coletado_por?: string | null
           condicao_pagamento?: string | null
@@ -379,6 +382,7 @@ export type Database = {
           previsao_entrega_dias?: number | null
           programado_em?: string | null
           programado_por?: string | null
+          romaneio_carreta_id?: string | null
           status?: string | null
           status_compras?: string
           status_faturamento?: string
@@ -393,6 +397,7 @@ export type Database = {
         Update: {
           caminhao_id?: string | null
           cliente_id?: string
+          codigo_carreta?: string | null
           coletado_em?: string | null
           coletado_por?: string | null
           condicao_pagamento?: string | null
@@ -409,6 +414,7 @@ export type Database = {
           previsao_entrega_dias?: number | null
           programado_em?: string | null
           programado_por?: string | null
+          romaneio_carreta_id?: string | null
           status?: string | null
           status_compras?: string
           status_faturamento?: string
@@ -433,6 +439,13 @@ export type Database = {
             columns: ["cliente_id"]
             isOneToOne: false
             referencedRelation: "clientes_nuvem"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_nuvem_romaneio_carreta_id_fkey"
+            columns: ["romaneio_carreta_id"]
+            isOneToOne: false
+            referencedRelation: "romaneios_carreta"
             referencedColumns: ["id"]
           },
         ]
@@ -473,6 +486,48 @@ export type Database = {
           id?: string
           markup_base?: number | null
           unidade?: string | null
+        }
+        Relationships: []
+      }
+      romaneios_carreta: {
+        Row: {
+          codigo_carreta: string
+          created_at: string
+          created_by: string | null
+          cubagem_total_carreta: number | null
+          data_previsao_saida: string | null
+          id: string
+          motorista_nome: string | null
+          observacoes: string | null
+          placa_veiculo: string | null
+          status_carreta: string | null
+          valor_total_carreta: number | null
+        }
+        Insert: {
+          codigo_carreta: string
+          created_at?: string
+          created_by?: string | null
+          cubagem_total_carreta?: number | null
+          data_previsao_saida?: string | null
+          id?: string
+          motorista_nome?: string | null
+          observacoes?: string | null
+          placa_veiculo?: string | null
+          status_carreta?: string | null
+          valor_total_carreta?: number | null
+        }
+        Update: {
+          codigo_carreta?: string
+          created_at?: string
+          created_by?: string | null
+          cubagem_total_carreta?: number | null
+          data_previsao_saida?: string | null
+          id?: string
+          motorista_nome?: string | null
+          observacoes?: string | null
+          placa_veiculo?: string | null
+          status_carreta?: string | null
+          valor_total_carreta?: number | null
         }
         Relationships: []
       }

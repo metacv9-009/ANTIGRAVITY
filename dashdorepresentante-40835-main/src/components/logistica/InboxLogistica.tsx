@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Truck, Search, RefreshCw, Loader2, FileDown, DollarSign, Package, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Checkbox } from "@/components/ui/checkbox";
 import PedidoLogisticaDialog from "./PedidoLogisticaDialog";
+import DialogAgruparCarreta from "./DialogAgruparCarreta";
 
 interface Pedido {
   id: string;
@@ -52,6 +54,8 @@ const InboxLogistica = ({ modo }: Props) => {
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
   const [selecionado, setSelecionado] = useState<Pedido | null>(null);
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const [dialogCarretaOpen, setDialogCarretaOpen] = useState(false);
 
   const carregar = async () => {
     setLoading(true);
@@ -90,6 +94,14 @@ const InboxLogistica = ({ modo }: Props) => {
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo]);
+
+  const toggleTodos = () => {
+    if (selecionados.size === filtrados.length && filtrados.length > 0) {
+      setSelecionados(new Set());
+    } else {
+      setSelecionados(new Set(filtrados.map(p => p.id)));
+    }
+  };
 
   const filtrados = useMemo(() => {
     return pedidos.filter(p => {
@@ -134,6 +146,12 @@ const InboxLogistica = ({ modo }: Props) => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Buscar por vendedor ou cliente..." value={busca} onChange={e => setBusca(e.target.value)} className="pl-9" />
           </div>
+          {selecionados.size > 0 && (
+            <Button onClick={() => setDialogCarretaOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Truck className="w-4 h-4 mr-2" />
+              Agrupar ({selecionados.size})
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={carregar}>
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Atualizar
@@ -186,6 +204,13 @@ const InboxLogistica = ({ modo }: Props) => {
           <table className="w-full text-sm">
             <thead className="bg-muted/60">
               <tr className="text-left">
+                <th className="px-4 py-3 w-10 text-center">
+                  <Checkbox 
+                    checked={filtrados.length > 0 && selecionados.size === filtrados.length}
+                    onCheckedChange={toggleTodos}
+                    aria-label="Selecionar todos"
+                  />
+                </th>
                 <th className="px-4 py-3 font-semibold">Data Pedido</th>
                 <th className="px-4 py-3 font-semibold">Cliente</th>
                 <th className="px-4 py-3 font-semibold">Vendedor</th>
@@ -201,11 +226,22 @@ const InboxLogistica = ({ modo }: Props) => {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="text-center py-10"><Loader2 className="w-6 h-6 animate-spin inline text-primary" /></td></tr>
+                <tr><td colSpan={8} className="text-center py-10"><Loader2 className="w-6 h-6 animate-spin inline text-primary" /></td></tr>
               ) : filtrados.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-10 text-muted-foreground">Nenhum pedido</td></tr>
+                <tr><td colSpan={8} className="text-center py-10 text-muted-foreground">Nenhum pedido</td></tr>
               ) : filtrados.map(p => (
                 <tr key={p.id} className="border-t hover:bg-muted/40 transition-colors cursor-pointer" onClick={() => modo !== "LIBERADO_COLETA" && setSelecionado(p)}>
+                  <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
+                    <Checkbox 
+                      checked={selecionados.has(p.id)}
+                      onCheckedChange={() => {
+                        const next = new Set(selecionados);
+                        if (next.has(p.id)) next.delete(p.id);
+                        else next.add(p.id);
+                        setSelecionados(next);
+                      }}
+                    />
+                  </td>
                   <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">{fmtData(p.created_at)}</td>
                   <td className="px-4 py-3 font-medium">{p.cliente_nome}</td>
                   <td className="px-4 py-3">{p.vendedor_nome}</td>
@@ -253,6 +289,16 @@ const InboxLogistica = ({ modo }: Props) => {
         pedido={selecionado}
         onClose={() => setSelecionado(null)}
         onSaved={() => { setSelecionado(null); carregar(); }}
+      />
+
+      <DialogAgruparCarreta
+        open={dialogCarretaOpen}
+        onOpenChange={setDialogCarretaOpen}
+        pedidosIds={Array.from(selecionados)}
+        onSucesso={() => {
+          setSelecionados(new Set());
+          carregar();
+        }}
       />
     </div>
   );
