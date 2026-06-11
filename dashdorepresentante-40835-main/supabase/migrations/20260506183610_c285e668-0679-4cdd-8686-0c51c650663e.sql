@@ -1,0 +1,1 @@
+ALTER TABLE public.itens_pedido_nuvem ADD COLUMN IF NOT EXISTS nome_tabela text;

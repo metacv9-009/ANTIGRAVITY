@@ -1,0 +1,23 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, ShieldCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { EnterpriseShell } from "@/components/enterprise/EnterpriseShell";
+import { OperationsDashboard } from "@/components/enterprise/OperationsDashboard";
+import { OrderTrackingDialog } from "@/components/enterprise/OrderTrackingDialog";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
+interface Pedido { id: string; created_at: string; status_transacao: string; vendedor_nome: string; total: number | null; cubagem_total: number | null; cliente_id: string; programado_em: string | null; programado_por: string | null; notificado_faturamento_em: string | null; notificado_faturamento_por: string | null; coletado_em: string | null; coletado_por: string | null; entregue_em: string | null; entregue_por: string | null; cliente_nome?: string }
+
+const DiretoriaDashboard = () => {
+  const navigate = useNavigate(); const [pedidos, setPedidos] = useState<Pedido[]>([]); const [busca, setBusca] = useState(""); const [selected, setSelected] = useState<Pedido | null>(null);
+  useEffect(() => { const load = async () => { const { data: auth } = await supabase.auth.getUser(); if (!auth.user) { navigate("/"); return; } const { data: allowed } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "diretoria" }); if (!allowed) { await supabase.auth.signOut(); navigate("/"); return; } const { data } = await supabase.from("pedidos_nuvem").select("id,created_at,status_transacao,vendedor_nome,total,cubagem_total,cliente_id,programado_em,programado_por,notificado_faturamento_em,notificado_faturamento_por,coletado_em,coletado_por,entregue_em,entregue_por").order("created_at", { ascending: false }).limit(500); const rows = (data ?? []) as Pedido[]; const ids = [...new Set(rows.map(p => p.cliente_id))]; const { data: clients } = ids.length ? await supabase.from("clientes_nuvem").select("id,razao_social,nome_fantasia").in("id", ids) : { data: [] }; const map = new Map((clients ?? []).map(c => [c.id, c.nome_fantasia || c.razao_social])); setPedidos(rows.map(p => ({ ...p, cliente_nome: map.get(p.cliente_id) ?? "—" }))); }; void load(); }, [navigate]);
+  const logout = async () => { await supabase.auth.signOut(); sessionStorage.removeItem("currentUser"); navigate("/"); };
+  const filtered = pedidos.filter(p => `${p.cliente_nome} ${p.vendedor_nome} ${p.id}`.toLowerCase().includes(busca.toLowerCase()));
+  return <EnterpriseShell title="Central Executiva" subtitle="Diretoria · Governança do ciclo de pedidos" onLogout={logout}>
+    <div className="space-y-6"><OperationsDashboard sector="diretoria"/><Card className="overflow-hidden"><div className="flex flex-col justify-between gap-3 border-b p-4 sm:flex-row sm:items-center"><div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary"/><div><h2 className="font-bold">Rastreamento executivo</h2><p className="text-xs text-muted-foreground">Acompanhe cada pedido da origem à entrega</p></div></div><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"/><Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Pedido, cliente ou vendedor" className="w-full pl-9 sm:w-72"/></div></div><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-sm"><thead className="bg-muted"><tr><th className="p-3 text-left">Pedido</th><th className="p-3 text-left">Cliente</th><th className="p-3 text-left">Vendedor</th><th className="p-3 text-left">Etapa atual</th><th className="p-3 text-right">Valor</th><th className="p-3 text-right">Ação</th></tr></thead><tbody>{filtered.map(p => <tr key={p.id} className="border-t"><td className="p-3 font-mono">#{p.id.slice(0,8).toUpperCase()}</td><td className="p-3 font-semibold">{p.cliente_nome}</td><td className="p-3">{p.vendedor_nome}</td><td className="p-3">{p.status_transacao.replace(/_/g," ")}</td><td className="p-3 text-right font-semibold">{Number(p.total ?? 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL",minimumFractionDigits:2})}</td><td className="p-3 text-right"><Button variant="outline" size="sm" onClick={() => setSelected(p)}>Ver etapas</Button></td></tr>)}</tbody></table></div></Card></div><OrderTrackingDialog pedido={selected} onClose={() => setSelected(null)}/>
+  </EnterpriseShell>;
+};
+export default DiretoriaDashboard;

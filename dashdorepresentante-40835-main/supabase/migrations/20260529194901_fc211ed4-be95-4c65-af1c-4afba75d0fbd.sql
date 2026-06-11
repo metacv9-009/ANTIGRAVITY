@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS touch_produtos_atualizado_em_trigger ON public.produtos_nuvem;

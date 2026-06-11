@@ -1,0 +1,1 @@
+ALTER TABLE public.demonstrativos ADD COLUMN IF NOT EXISTS imagem_url TEXT;

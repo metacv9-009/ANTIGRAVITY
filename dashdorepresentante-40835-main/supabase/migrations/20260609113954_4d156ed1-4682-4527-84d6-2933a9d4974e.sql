@@ -1,0 +1,1 @@
+ALTER TABLE public.pedidos_nuvem ADD COLUMN IF NOT EXISTS previsao_entrega_dias integer;
